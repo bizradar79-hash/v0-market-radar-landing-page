@@ -275,10 +275,13 @@ export async function assembleReport(db: any, companyId: string, company: any): 
   const waActions = waAll
     .filter((a) => !actionRefsHidden(a))
     .filter((a) => TENDERS_ENABLED || a?.category !== 'מכרז')
-  const sortedActions = [
+  // Admin-ordered (edited in the admin panel) → keep that exact order; else
+  // high priority first.
+  const adminOrdered = !!company?.weekly_actions?.adminOrdered
+  const sortedActions = (adminOrdered ? waActions : [
     ...waActions.filter((a) => a.priority === 'גבוהה'),
     ...waActions.filter((a) => a.priority !== 'גבוהה'),
-  ].slice(0, 5)
+  ]).slice(0, adminOrdered ? 6 : 5)
 
   // ── Candidate business/rank facts (ordered by notability) ───────────────────
   // ONE shared list: the achievement banner takes the top fact; the thesis
@@ -488,6 +491,8 @@ export async function assembleReport(db: any, companyId: string, company: any): 
   const sourceLinksFor = (a: any): Array<{ label: string; url: string }> => {
     const out: Array<{ label: string; url: string }> = []
     const push = (x: { label: string; url: string }) => { if (!out.some((o) => o.url === x.url)) out.push(x) }
+    // A link the admin set by hand is trusted as-is.
+    if (typeof a.url === 'string' && /^https?:\/\//i.test(a.url)) push({ label: a.urlLabel || 'למקור ↗', url: a.url })
     const sigs: any[] = Array.isArray(a.signals) ? a.signals : []
     for (const sg of sigs) {
       const ext = typeof sg?.externalUrl === 'string' ? normUrl(sg.externalUrl) : ''
@@ -544,7 +549,10 @@ export async function assembleReport(db: any, companyId: string, company: any): 
   // deadlines (מכרז/כנס) keep their place at the very top, since those expire.
   const deadlineActions = storedActions.filter((a) => a.kind === 'urgent')
   const otherStored = storedActions.filter((a) => a.kind !== 'urgent')
-  const allActions: ReportData['actions'] = [...deadlineActions, ...topCompetitorActions, ...otherStored]
+  // Admin-curated list → exactly the admin's order, auto competitor actions after it.
+  const allActions: ReportData['actions'] = adminOrdered
+    ? [...storedActions, ...topCompetitorActions]
+    : [...deadlineActions, ...topCompetitorActions, ...otherStored]
   // First 6 = the week's focus (unchanged); the rest stay in priority order behind an expand.
   const actions: ReportData['actions'] = allActions.slice(0, 6)
   const actionsMore: ReportData['actionsMore'] = allActions.slice(6)

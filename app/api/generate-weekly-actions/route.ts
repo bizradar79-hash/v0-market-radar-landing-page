@@ -331,7 +331,18 @@ CRITICAL: Output ONLY a raw JSON array. No markdown. Start with [ and end with ]
       return keepExistingOrFail('model returned 0 actions')
     }
 
-    const payload = { fetchedAt: now.toISOString(), actions }
+    // Admin actions marked "keep" survive regeneration: carried over first, in
+    // the admin's order; the fresh AI actions follow.
+    let kept: any[] = []
+    try {
+      const { data: cur } = await ctx.supabase.from('companies').select('weekly_actions').eq('id', ctx.user.id).maybeSingle()
+      const curActions: any[] = Array.isArray((cur?.weekly_actions as any)?.actions) ? (cur!.weekly_actions as any).actions : []
+      kept = curActions.filter((a) => a?.keep)
+    } catch {}
+    const keptTitles = new Set(kept.map((a) => String(a.title || '').trim()))
+    actions = [...kept, ...actions.filter((a) => !keptTitles.has(String(a.title || '').trim()))]
+
+    const payload = { fetchedAt: now.toISOString(), actions, adminOrdered: kept.length > 0 }
 
     const { error: saveError } = await ctx.supabase
       .from('companies').update({ weekly_actions: payload }).eq('id', ctx.user.id)

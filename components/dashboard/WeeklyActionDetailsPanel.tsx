@@ -83,14 +83,21 @@ export default function WeeklyActionDetailsPanel({ action, open, onClose }: Prop
             <Badge variant="outline" className={priorityColor[action.priority] || ""}>
               עדיפות {action.priority}
             </Badge>
-            <Badge variant="outline" className={effortColor[action.effort] || ""}>
-              מאמץ {action.effort}
-            </Badge>
+            {action.effort && (
+              <Badge variant="outline" className={effortColor[action.effort] || ""}>
+                מאמץ {action.effort}
+              </Badge>
+            )}
           </div>
           <SheetTitle className="text-xl font-bold text-right leading-tight">
             {action.title}
           </SheetTitle>
           <p className="text-sm text-muted-foreground text-right mt-2">{action.summary}</p>
+          {(action as any).url && (
+            <a href={(action as any).url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline mt-1 inline-block">
+              {(action as any).urlLabel || 'למקור ↗'}
+            </a>
+          )}
         </SheetHeader>
 
         <div className="space-y-6 text-right">

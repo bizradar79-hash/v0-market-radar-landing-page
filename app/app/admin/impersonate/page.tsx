@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, useCallback } from "react"
+import WeeklyActionsEditor from "@/components/admin/WeeklyActionsEditor"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -1610,6 +1611,9 @@ export default function ImpersonatePage() {
                   </>
                 )}
               </div>
+
+              {/* ── Weekly actions editor ── */}
+              <WeeklyActionsEditor companyId={moduleSyncUser.id} />
             </div>
           )}
 
