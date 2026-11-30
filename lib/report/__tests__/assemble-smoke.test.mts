@@ -33,3 +33,16 @@ test('assembleReport runs and links an in-report keyword action to the trends se
   const a = r.actions.find((x) => x.title.includes('חרדת קקי'))
   if (a && r.trends.length) assert.equal(a.links?.[0]?.url, '#sec-trends')
 })
+
+test('admin-ordered weekly actions keep the admin order and the manual link', async () => {
+  const company = {
+    id: 'x', name: 'המרכז', website: 'https://c.example', last_sync_at: new Date().toISOString(),
+    weekly_actions: { adminOrdered: true, actions: [
+      { id: 'm1', title: 'המלצה ידנית', priority: 'נמוכה', category: 'אחר', manual: true, keep: true, url: 'https://example.com/x', urlLabel: 'לפוסט ↗', signals: [] },
+      { id: '2', title: 'המלצת AI', priority: 'גבוהה', category: 'SEO', signals: [] },
+    ] },
+  }
+  const r = await assembleReport(db, 'x', company)
+  assert.equal(r.actions[0].title, 'המלצה ידנית')
+  assert.deepEqual(r.actions[0].links?.[0], { label: 'לפוסט ↗', url: 'https://example.com/x' })
+})
