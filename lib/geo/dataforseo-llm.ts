@@ -77,7 +77,7 @@ export async function askEngine(engine: GeoEngineId, question: string, opts: { t
   }
 }
 
-const URL_RE = /https?:\/\/[^\s)\]>"'|,]+/i
+const URL_RE = /https?:\/\/[^\s)\]>"'|,*]+/i
 const DOMAIN_RE = /\b((?:[a-z0-9-]+\.)+(?:co\.il|org\.il|com|co|il|net|org|io|shop|store)(?:\/[^\s)\]>"'|,—–-]*)?)/i
 
 function cleanName(s: string): string {
@@ -94,6 +94,25 @@ function cleanName(s: string): string {
  * [{ name, url, description, position }]. Handles "1. **Name** — url — why",
  * "1.\n**Name** — …" (Claude puts the item on the next line), and markdown links.
  */
+/**
+ * A business NAME only — never a link. Models sometimes put the URL inside the
+ * bold name ("**הדר זוהר — https://…**"); strip URLs / bare domains and the
+ * separators they leave behind. Used at parse time AND at read time (so names
+ * already stored with a link are cleaned without a rescan).
+ */
+export function stripLinksFromName(name: string): string {
+  const out = String(name || '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\bwww\.\S+/gi, ' ')
+    .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:co\.il|org\.il|gov\.il|ac\.il|com|co|il|net|org|io|shop|store)\b\S*/gi, ' ')
+    .replace(/[()\[\]<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s:.\-–—|/]+|[\s:.\-–—|/]+$/g, '')
+    .trim()
+  return out || String(name || '').trim()
+}
+
 export function parseRankedAnswer(text: string): Array<{ name: string; url: string; description: string; position: number }> {
   if (!text) return []
   const lines = text.replace(/\r/g, '').split('\n')
@@ -128,7 +147,7 @@ export function parseRankedAnswer(text: string): Array<{ name: string; url: stri
     if (!body) continue
     const bold = body.match(/\*\*(.+?)\*\*/)
     const parts = body.split(/\s+[—–]\s+|\s+-\s+/)
-    const name = cleanName(bold ? bold[1] : parts[0] || body).slice(0, 120)
+    const name = stripLinksFromName(cleanName(bold ? bold[1] : parts[0] || body)).slice(0, 120)
     if (!name) continue
     const urlM = body.match(URL_RE)
     const domM = urlM ? null : body.replace(/\*\*.+?\*\*/, '').match(DOMAIN_RE)

@@ -6,6 +6,7 @@ import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { stripLinksFromName } from '@/lib/geo/dataforseo-llm'
 import {
   Loader2,
   Search,
@@ -741,7 +742,7 @@ export default function SeoGeoPage() {
                             return (
                               <div key={ri} className={`flex items-center gap-2 rounded px-2 py-1.5 text-xs ${own ? 'bg-green-100 border border-green-200' : 'bg-background border border-transparent'}`}>
                                 <span className={`font-mono font-bold w-6 shrink-0 text-right ${own ? 'text-green-700' : 'text-muted-foreground'}`}>#{r.position}</span>
-                                <span className={`flex-1 font-medium ${own ? 'text-green-800' : 'text-foreground'}`}>{r.name}</span>
+                                <span className={`flex-1 font-medium ${own ? 'text-green-800' : 'text-foreground'}`}>{stripLinksFromName(r.name)}</span>
                                 {own && <Badge className="bg-green-600 text-white shrink-0 py-0 h-4 text-[10px]">אתה</Badge>}
                                 {!own && r.isKnownCompetitor && <Badge variant="outline" className="border-orange-300 text-orange-600 shrink-0 py-0 h-4 text-[10px]">מתחרה</Badge>}
                               </div>
@@ -768,7 +769,7 @@ export default function SeoGeoPage() {
                     return (
                     <div key={i} className={`flex items-center gap-3 rounded-lg border px-4 py-2.5 ${own ? "border-primary/30 bg-primary/5" : "border-border"}`}>
                       <span className={`font-bold w-6 text-center ${own ? "text-primary" : "text-muted-foreground"}`}>#{r.position}</span>
-                      <span className={`flex-1 text-sm font-medium ${own ? "text-primary" : ""}`}>{r.name}</span>
+                      <span className={`flex-1 text-sm font-medium ${own ? "text-primary" : ""}`}>{stripLinksFromName(r.name)}</span>
                       {own && <Badge variant="outline" className="text-xs border-primary/40 text-primary">העסק שלי</Badge>}
                       {!own && r.isKnownCompetitor && <Badge variant="outline" className="text-xs border-orange-300 text-orange-600">מתחרה</Badge>}
                     </div>

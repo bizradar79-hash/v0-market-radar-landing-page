@@ -15,6 +15,7 @@
 // LLM JSON and may be a numeric string ("2"); the page accepts those, so we do too.
 
 import { type ClientIdentity, reconcileOwnPosition, isOwnGeoResult } from '@/lib/geo/identity'
+import { stripLinksFromName } from '@/lib/geo/dataforseo-llm'
 
 export interface GeoEngineCell {
   id: 'chatgpt' | 'gemini' | 'claude' | 'grok'
@@ -52,7 +53,7 @@ function cell(id: GeoEngineCell['id'], name: string, e: any, identity?: ClientId
     .slice(0, 10)
     .map((r, i) => ({
       position: r.position ?? i + 1,
-      name: String(r.name || r.title || r.url),
+      name: stripLinksFromName(String(r.name || r.title || r.url)),
       url: typeof r.url === 'string' ? r.url : '',
       own: !!r.isOwn || (!!identity && isOwnGeoResult(r, identity)) || (appeared && position != null && String(r.position) === String(position) && !identity),
     }))
